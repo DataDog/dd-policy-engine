@@ -47,10 +47,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - name: Get Datadog credentials
-        id: dd-sts
-        uses: DataDog/dd-sts-action@2e8187910199bd93129520183c093e19aa585c75 # v1.0.0
+        id: dd-wif
+        uses: DataDog/datadog-workload-identity-federation-github-action/intake@c99aa70b13689969f606ae732c7f9eaaeb44cd70 # v1.1.0
         with:
-          policy: dd-policy-engine-ci-vis
+          org_uuid: ${{ secrets.DATADOG_ORG_UUID }}
+          site: datadoghq.com
       - name: Build
         run: make docker-run "make -C c test-build"
         env:
@@ -62,7 +63,7 @@ jobs:
       - name: Report test coverage
         uses: datadog/junit-upload-github-action@8bd322523583035e871786a19832d75127064227 # v3.5.0
         with:
-          api_key: ${{ steps.dd-sts.outputs.api_key }}
+          api_key: ${{ steps.dd-wif.outputs.api_key }}
           files: c/build/test-report.xml
           service: libpolicies
           tags: test.source.file:test/*.cpp
@@ -208,10 +209,11 @@ jobs:
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - name: Get Datadog credentials
-        id: dd-sts
-        uses: DataDog/dd-sts-action@2e8187910199bd93129520183c093e19aa585c75 # v1.0.0
+        id: dd-wif
+        uses: DataDog/datadog-workload-identity-federation-github-action/intake@c99aa70b13689969f606ae732c7f9eaaeb44cd70 # v1.1.0
         with:
-          policy: dd-policy-engine-ci-vis
+          org_uuid: ${{ secrets.DATADOG_ORG_UUID }}
+          site: datadoghq.com
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
@@ -228,18 +230,18 @@ jobs:
           cmake -B build --preset msvc-ci .
           cmake --build build -j
         env:
-          DD_API_KEY: ${{ steps.dd-sts.outputs.api_key }}
+          DD_API_KEY: ${{ steps.dd-wif.outputs.api_key }}
       - name: Run tests
         run: ctest --test-dir build --output-junit test-report.xml
         timeout-minutes: 2
         env:
-          DD_API_KEY: ${{ steps.dd-sts.outputs.api_key }}
+          DD_API_KEY: ${{ steps.dd-wif.outputs.api_key }}
       - name: Download datadog-ci
         run: Invoke-WebRequest -Uri "https://github.com/DataDog/datadog-ci/releases/latest/download/datadog-ci_win-x64" -OutFile "datadog-ci.exe"
       - name: Report test coverage
         run: ./datadog-ci.exe junit upload build/test-report.xml
         env:
-          DD_API_KEY: ${{ steps.dd-sts.outputs.api_key }}
+          DD_API_KEY: ${{ steps.dd-wif.outputs.api_key }}
 
   build-go-windows:
     runs-on: windows-2022
@@ -273,10 +275,11 @@ jobs:
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - name: Get Datadog credentials
-        id: dd-sts
-        uses: DataDog/dd-sts-action@2e8187910199bd93129520183c093e19aa585c75 # v1.0.0
+        id: dd-wif
+        uses: DataDog/datadog-workload-identity-federation-github-action/intake@c99aa70b13689969f606ae732c7f9eaaeb44cd70 # v1.1.0
         with:
-          policy: dd-policy-engine-ci-vis
+          org_uuid: ${{ secrets.DATADOG_ORG_UUID }}
+          site: datadoghq.com
       - run: make docker-run "make -C c coverage"
       - name: Upload coverage reports to Datadog
         run: |
@@ -285,4 +288,4 @@ jobs:
           mv c/coverage/coverage.lcov c/coverage/lcov.info
           /tmp/datadog-ci coverage upload c/coverage/lcov.info
         env:
-          DD_API_KEY: ${{ steps.dd-sts.outputs.api_key }}
+          DD_API_KEY: ${{ steps.dd-wif.outputs.api_key }}
